@@ -1,0 +1,2443 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบตรวจสอบรายงานส่งค้างคุณครู | Teacher Report Checker</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Inter & Sarabun for professional Thai/Eng typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', 'Sarabun', sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-zinc-50/50 text-zinc-900 min-h-screen flex flex-col justify-between selection:bg-indigo-50 selection:text-indigo-900">
+
+  <!-- Top Global Navigation Bar -->
+  <header class="bg-white border-b border-zinc-200 sticky top-0 z-40 shadow-xs" id="global-header">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        
+        <!-- Brand Logo & Title (Clicking resets to home/portal) -->
+        <div class="flex items-center space-x-3 cursor-pointer" onclick="goHome()">
+          <div class="w-10 h-10 rounded-2xl bg-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-600/10 transition-transform active:scale-95">
+            <i data-lucide="graduation-cap" class="w-5.5 h-5.5"></i>
+          </div>
+          <div>
+            <h1 class="text-sm font-bold text-zinc-900 tracking-tight">ระบบเช็คงานส่งรายงานคุณครู</h1>
+            <p class="text-[10px] text-zinc-400 font-medium">Teacher Report Tracker Portal</p>
+          </div>
+        </div>
+
+        <!-- Right Side Live Status Badge -->
+        <div class="flex items-center space-x-3">
+          <button id="nav-all-teachers-btn" onclick="goHome()" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-600 hover:text-zinc-800 rounded-xl text-xs font-semibold transition">
+            <i data-lucide="users" class="w-3.5 h-3.5 text-zinc-500"></i>
+            <span>ดูรายชื่อครูทั้งหมด</span>
+          </button>
+          
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-zinc-100 text-zinc-600 rounded-full text-xs font-medium border border-zinc-200/50">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="font-semibold text-zinc-600 text-[10px] tracking-wider uppercase">Live</span>
+          </span>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Dynamic Render Stage -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8" id="main-content">
+    <!-- Dynamic HTML injected here by vanilla JS -->
+  </main>
+
+  <!-- Global Footer -->
+  <footer class="bg-white border-t border-zinc-200 py-6 text-center text-zinc-400 text-xs">
+    <div class="max-w-7xl mx-auto px-4">
+      <p>© 2026 ระบบติดตามรายงานผลคลาสเรียน. หากรายชื่อไม่ถูกต้องหรือมีข้อสงสัย กรุณาติดต่อฝ่ายวิชาการ</p>
+    </div>
+  </footer>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-6 right-6 z-50 pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- Embedded Vanilla JS & Complete Reports Database -->
+  <script>
+    // ----------------------------------------------------
+    // CONSTANT REPORTS DATA FROM SOURCE DATA.TS
+    // ----------------------------------------------------
+    const INITIAL_REPORTS = [
+      {
+        id: "rep-1-1",
+        studentClass: "ปุ๊กลุก / Pre-IELTS / 60 ชั่วโมง",
+        branch: "Branch 1",
+        course: "Pre-IELTS",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "Film (Tanich Rakkitkul)",
+        teacherShort: "Film",
+        status: "Pending",
+        createdAt: "2026-07-10T10:00:00Z"
+      },
+      {
+        id: "rep-1-2",
+        studentClass: "ปุ๊กลุก / Pre-IELTS / 60 ชั่วโมง",
+        branch: "Branch 1",
+        course: "Pre-IELTS",
+        duration: "60 hrs",
+        reportType: "20 hr",
+        teacherName: "Film (Tanich Rakkitkul)",
+        teacherShort: "Film",
+        status: "Pending",
+        createdAt: "2026-07-10T10:00:00Z"
+      },
+      {
+        id: "rep-2-1",
+        studentClass: "Namphet / Namploy / Bam / Jom / B1 / Combo / 80hrs",
+        branch: "Branch 1",
+        course: "B1",
+        duration: "80 hrs",
+        reportType: "60 hr",
+        teacherName: "Anthony (Anthony Schwarzer)",
+        teacherShort: "Anthony",
+        status: "Pending",
+        createdAt: "2026-07-11T09:00:00Z"
+      },
+      {
+        id: "rep-2-2",
+        studentClass: "Namphet / Namploy / Bam / Jom / B1 / Combo / 80hrs",
+        branch: "Branch 1",
+        course: "B1",
+        duration: "80 hrs",
+        reportType: "40 hr",
+        teacherName: "Film (Tanich Rakkitkul)",
+        teacherShort: "Film",
+        status: "Pending",
+        createdAt: "2026-07-11T09:00:00Z"
+      },
+      {
+        id: "rep-2-3",
+        studentClass: "Namphet / Namploy / Bam / Jom / B1 / Combo / 80hrs",
+        branch: "Branch 1",
+        course: "B1",
+        duration: "80 hrs",
+        reportType: "Pre test",
+        teacherName: "Annie (Antarika Ruamrak)",
+        teacherShort: "Annie",
+        status: "Pending",
+        createdAt: "2026-07-11T09:00:00Z"
+      },
+      {
+        id: "rep-3-1",
+        studentClass: "คุณคิม (นวิยา) A2+ / 60 ชั่วโมง",
+        branch: "Branch 1",
+        course: "A2+",
+        duration: "60 hrs",
+        reportType: "20 hr",
+        teacherName: "Film (Tanich Rakkitkul)",
+        teacherShort: "Film",
+        status: "Pending",
+        createdAt: "2026-07-11T14:30:00Z"
+      },
+      {
+        id: "rep-4-1",
+        studentClass: "Pancake / Valen / Tonnam / Scale / Combo / B1 / 80hrs",
+        branch: "Branch 1",
+        course: "B1",
+        duration: "80 hrs",
+        reportType: "40 hr",
+        teacherName: "Milli (มิลลิเซนต์ แวน เดอร์ เมอร์เวอ)",
+        teacherShort: "Milli",
+        status: "Pending",
+        createdAt: "2026-07-12T10:00:00Z"
+      },
+      {
+        id: "rep-5-1",
+        studentClass: "ภูผา (ศรัณยเกุล) / แต๊งกิ๊ว (กุลนิษฐ์) / Jolly1",
+        branch: "Branch 3",
+        course: "Jolly1",
+        duration: "60 hrs",
+        reportType: "40 hr",
+        teacherName: "คิตตี้ (พลอยยุคล ตั้งตระกูล)",
+        teacherShort: "คิตตี้",
+        status: "Pending",
+        createdAt: "2026-07-12T11:00:00Z"
+      },
+      {
+        id: "rep-5-2",
+        studentClass: "ภูผา (ศรัณยเกุล) / แต๊งกิ๊ว (กุลนิษฐ์) / Jolly1",
+        branch: "Branch 3",
+        course: "Jolly1",
+        duration: "60 hrs",
+        reportType: "20 hr",
+        teacherName: "คิตตี้ (พลอยยุคล ตั้งตระกูล)",
+        teacherShort: "คิตตี้",
+        status: "Pending",
+        createdAt: "2026-07-12T11:00:00Z"
+      },
+      {
+        id: "rep-5-3",
+        studentClass: "ภูผา (ศรัณยเกุล) / แต๊งกิ๊ว (กุลนิษฐ์) / Jolly1",
+        branch: "Branch 3",
+        course: "Jolly1",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "พิงค์ (ฐิตารีย์ เสกสรรค์สิน)",
+        teacherShort: "พิงค์",
+        status: "Pending",
+        createdAt: "2026-07-12T11:00:00Z"
+      },
+      {
+        id: "rep-6-1",
+        studentClass: "โนอาห์ / อาเธอร์ / โอบอุ้ม / เพลง / Jolly1 / 60 ชั่วโมง",
+        branch: "Branch 3",
+        course: "Jolly1",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "พิงค์ (ฐิตารีย์ เสกสรรค์สิน)",
+        teacherShort: "พิงค์",
+        status: "Pending",
+        createdAt: "2026-07-12T13:00:00Z"
+      },
+      {
+        id: "rep-7-1",
+        studentClass: "Begin / Hug / Idin / Combo / Fam1 / 60hrs",
+        branch: "Branch 1",
+        course: "Fam1",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "พิงค์ (ฐิตารีย์ เสกสรรค์สิน)",
+        teacherShort: "พิงค์",
+        status: "Pending",
+        createdAt: "2026-07-12T14:15:00Z"
+      },
+      {
+        id: "rep-8-1",
+        studentClass: "มาวิน / Headway5 / 60 ชม",
+        branch: "Branch 3",
+        course: "Headway5",
+        duration: "60 hrs",
+        reportType: "20 hr",
+        teacherName: "Koad (Koadchamon Sudsainet)",
+        teacherShort: "Koad",
+        status: "Pending",
+        createdAt: "2026-07-12T15:20:00Z"
+      },
+      {
+        id: "rep-9-1",
+        studentClass: "Bass (อานุภัทร) / Ploykhwan (พัชรพร) A1 / 60hrs",
+        branch: "Branch 1",
+        course: "A1",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "สา (สารวัตร เกษทองมา)",
+        teacherShort: "สา",
+        status: "Pending",
+        createdAt: "2026-07-13T08:00:00Z"
+      },
+      {
+        id: "rep-9-2",
+        studentClass: "Bass (อานุภัทร) / Ploykhwan (พัชรพร) A1 / 60hrs",
+        branch: "Branch 1",
+        course: "A1",
+        duration: "60 hrs",
+        reportType: "20 hr",
+        teacherName: "สา (สารวัตร เกษทองมา)",
+        teacherShort: "สา",
+        status: "Pending",
+        createdAt: "2026-07-13T08:00:00Z"
+      },
+      {
+        id: "rep-10-1",
+        studentClass: "Pungpung / Phupha / Ongsa / Jolly1 / Combo / 60hrs",
+        branch: "Branch 1",
+        course: "Jolly1",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "Aom (Nareerat Wuttichaijaroen)",
+        teacherShort: "Aom",
+        status: "Pending",
+        createdAt: "2026-07-13T09:30:00Z"
+      },
+      {
+        id: "rep-11-1",
+        studentClass: "ไนท์ (อรอุมา) / นิวตั้น (พศิกานต์) / A2 / 60hrs",
+        branch: "Branch 3",
+        course: "A2",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "Anthony (Anthony Schwarzer)",
+        teacherShort: "Anthony",
+        status: "Pending",
+        createdAt: "2026-07-13T10:00:00Z"
+      },
+      {
+        id: "rep-12-1",
+        studentClass: "เควิน (Kevin) / Headway-Beginner / 60hrs",
+        branch: "Branch 1",
+        course: "Headway-Beginner",
+        duration: "60 hrs",
+        reportType: "20 hr",
+        teacherName: "Film (Tanich Rakkitkul)",
+        teacherShort: "Film",
+        status: "Pending",
+        createdAt: "2026-07-13T11:00:00Z"
+      },
+      {
+        id: "rep-13-1",
+        studentClass: "Ava / Siri / Jolly1 / 60hrs",
+        branch: "Branch 1",
+        course: "Jolly1",
+        duration: "60 hrs",
+        reportType: "40 hr",
+        teacherName: "Anthony (Anthony Schwarzer)",
+        teacherShort: "Anthony",
+        status: "Pending",
+        createdAt: "2026-07-13T11:45:00Z"
+      },
+      {
+        id: "rep-14-1",
+        studentClass: "วิน (เสฏฐาวุฒิ) / German course / 40 ชั่วโมง",
+        branch: "Branch 1",
+        course: "German",
+        duration: "40 hrs",
+        reportType: "Pre test",
+        teacherName: "Jean (Worawi Charumanee)",
+        teacherShort: "Jean",
+        status: "Pending",
+        createdAt: "2026-07-13T13:00:00Z"
+      },
+      {
+        id: "rep-15-1",
+        studentClass: "Kim / Fam3-Native / 120 ชั่วโมง",
+        branch: "Branch 3",
+        course: "Fam3-Native",
+        duration: "120 hrs",
+        reportType: "60 hr",
+        teacherName: "Milli (มิลลิเซนต์ แวน เดอร์ เมอร์เวอ)",
+        teacherShort: "Milli",
+        status: "Pending",
+        createdAt: "2026-07-13T14:00:00Z"
+      },
+      {
+        id: "rep-15-2",
+        studentClass: "Kim / Fam3-Native / 120 ชั่วโมง",
+        branch: "Branch 3",
+        course: "Fam3-Native",
+        duration: "120 hrs",
+        reportType: "40 hr",
+        teacherName: "Anthony (Anthony Schwarzer)",
+        teacherShort: "Anthony",
+        status: "Pending",
+        createdAt: "2026-07-13T14:00:00Z"
+      },
+      {
+        id: "rep-15-3",
+        studentClass: "Kim / Fam3-Native / 120 ชั่วโมง",
+        branch: "Branch 3",
+        course: "Fam3-Native",
+        duration: "120 hrs",
+        reportType: "20 hr",
+        teacherName: "แมทธิว (Matthew Teacher)",
+        teacherShort: "แมทธิว",
+        status: "Pending",
+        createdAt: "2026-07-13T14:00:00Z"
+      },
+      {
+        id: "rep-15-4",
+        studentClass: "Kim / Fam3-Native / 120 ชั่วโมง",
+        branch: "Branch 3",
+        course: "Fam3-Native",
+        duration: "120 hrs",
+        reportType: "Pre test",
+        teacherName: "แมทธิว (Matthew Teacher)",
+        teacherShort: "แมทธิว",
+        status: "Pending",
+        createdAt: "2026-07-13T14:00:00Z"
+      },
+      {
+        id: "rep-16-1",
+        studentClass: "ยีนส์ (คณาธิป) / ปอฝ้าย (วรณัน) / แพรไหม (ปาณิสรา) / A2 / 60hrs",
+        branch: "Branch 1",
+        course: "A2",
+        duration: "60 hrs",
+        reportType: "20 hr",
+        teacherName: "อุ้ย (วรัชยา ศิรชาติสกุล)",
+        teacherShort: "อุ้ย",
+        status: "Pending",
+        createdAt: "2026-07-13T14:30:00Z"
+      },
+      {
+        id: "rep-17-1",
+        studentClass: "ตุ๊กตา / Pre-IELTS & IELTS / 80 ชั่วโมง",
+        branch: "Branch 1",
+        course: "Pre-IELTS",
+        duration: "80 hrs",
+        reportType: "40 hr",
+        teacherName: "อุ้ย (วรัชยา ศิรชาติสกุล)",
+        teacherShort: "อุ้ย",
+        status: "Pending",
+        createdAt: "2026-07-13T15:00:00Z"
+      },
+      {
+        id: "rep-17-2",
+        studentClass: "ตุ๊กตา / Pre-IELTS & IELTS / 80 ชั่วโมง",
+        branch: "Branch 1",
+        course: "Pre-IELTS",
+        duration: "80 hrs",
+        reportType: "20 hr",
+        teacherName: "อุ้ย (วรัชยา ศิรชาติสกุล)",
+        teacherShort: "อุ้ย",
+        status: "Pending",
+        createdAt: "2026-07-13T15:00:00Z"
+      },
+      {
+        id: "rep-17-3",
+        studentClass: "ตุ๊กตา / Pre-IELTS & IELTS / 80 ชั่วโมง",
+        branch: "Branch 1",
+        course: "Pre-IELTS",
+        duration: "80 hrs",
+        reportType: "Pre test",
+        teacherName: "อุ้ย (วรัชยา ศิรชาติสกุล)",
+        teacherShort: "อุ้ย",
+        status: "Pending",
+        createdAt: "2026-07-13T15:00:00Z"
+      },
+      {
+        id: "rep-18-1",
+        studentClass: "ไอดิน (Idin) / Jolly1-2 / 120 ชั่วโมง",
+        branch: "Branch 1",
+        course: "Jolly1-2",
+        duration: "120 hrs",
+        reportType: "100 hr",
+        teacherName: "แมทธิว (Matthew Teacher)",
+        teacherShort: "แมทธิว",
+        status: "Pending",
+        createdAt: "2026-07-13T15:30:00Z"
+      },
+      {
+        id: "rep-18-2",
+        studentClass: "ไอดิน (Idin) / Jolly1-2 / 120 ชั่วโมง",
+        branch: "Branch 1",
+        course: "Jolly1-2",
+        duration: "120 hrs",
+        reportType: "80 hr",
+        teacherName: "แมทธิว (Matthew Teacher)",
+        teacherShort: "แมทธิว",
+        status: "Pending",
+        createdAt: "2026-07-13T15:30:00Z"
+      },
+      {
+        id: "rep-18-3",
+        studentClass: "ไอดิน (Idin) / Jolly1-2 / 120 ชั่วโมง",
+        branch: "Branch 1",
+        course: "Jolly1-2",
+        duration: "120 hrs",
+        reportType: "Pre test",
+        teacherName: "Net (Chonthicha Angsutti)",
+        teacherShort: "Net",
+        status: "Pending",
+        createdAt: "2026-07-13T15:30:00Z"
+      },
+      {
+        id: "rep-19-1",
+        studentClass: "ตาต้า / จาย่า / จีจี้ / มาวิน / กัปตัน / PreIELTS&IELTS / 80hrs",
+        branch: "Branch 1",
+        course: "Pre-IELTS",
+        duration: "80 hrs",
+        reportType: "40 hr",
+        teacherName: "อุ้ย (วรัชยา ศิรชาติสกุล)",
+        teacherShort: "อุ้ย",
+        status: "Pending",
+        createdAt: "2026-07-13T16:00:00Z"
+      },
+      {
+        id: "rep-19-2",
+        studentClass: "ตาต้า / จาย่า / จีจี้ / มาวิน / กัปตัน / PreIELTS&IELTS / 80hrs",
+        branch: "Branch 1",
+        course: "Pre-IELTS",
+        duration: "80 hrs",
+        reportType: "20 hr",
+        teacherName: "อุ้ย (วรัชยา ศิรชาติสกุล)",
+        teacherShort: "อุ้ย",
+        status: "Pending",
+        createdAt: "2026-07-13T16:00:00Z"
+      },
+      {
+        id: "rep-20-1",
+        studentClass: "มี่ / A2+ / 60 ชั่วโมง",
+        branch: "Branch 1",
+        course: "A2+",
+        duration: "60 hrs",
+        reportType: "40 hr",
+        teacherName: "Jean (Worawi Charumanee)",
+        teacherShort: "Jean",
+        status: "Pending",
+        createdAt: "2026-07-13T16:15:00Z"
+      },
+      {
+        id: "rep-20-2",
+        studentClass: "มี่ / A2+ / 60 ชั่วโมง",
+        branch: "Branch 1",
+        course: "A2+",
+        duration: "60 hrs",
+        reportType: "20 hr",
+        teacherName: "Nu (Jirarat Butnean)",
+        teacherShort: "Nu",
+        status: "Pending",
+        createdAt: "2026-07-13T16:15:00Z"
+      },
+      {
+        id: "rep-21-1",
+        studentClass: "Chertam / PreIELTS-Vocab&Grammar / Combo / 80hrs",
+        branch: "Branch 1",
+        course: "Pre-IELTS",
+        duration: "80 hrs",
+        reportType: "20 hr",
+        teacherName: "อุ้ย (วรัชยา ศิรชาติสกุล)",
+        teacherShort: "อุ้ย",
+        status: "Pending",
+        createdAt: "2026-07-13T16:30:00Z"
+      },
+      {
+        id: "rep-22-1",
+        studentClass: "Pann / B2+ / 106hrs",
+        branch: "Branch 1",
+        course: "B2+",
+        duration: "106 hrs",
+        reportType: "60 hr",
+        teacherName: "Anthony (Anthony Schwarzer)",
+        teacherShort: "Anthony",
+        status: "Pending",
+        createdAt: "2026-07-13T17:00:00Z"
+      },
+      {
+        id: "rep-22-2",
+        studentClass: "Pann / B2+ / 106hrs",
+        branch: "Branch 1",
+        course: "B2+",
+        duration: "106 hrs",
+        reportType: "40 hr",
+        teacherName: "Anthony (Anthony Schwarzer)",
+        teacherShort: "Anthony",
+        status: "Pending",
+        createdAt: "2026-07-13T17:00:00Z"
+      },
+      {
+        id: "rep-22-3",
+        studentClass: "Pann / B2+ / 106hrs",
+        branch: "Branch 1",
+        course: "B2+",
+        duration: "106 hrs",
+        reportType: "20 hr",
+        teacherName: "Jean (Worawi Charumanee)",
+        teacherShort: "Jean",
+        status: "Pending",
+        createdAt: "2026-07-13T17:00:00Z"
+      },
+      {
+        id: "rep-23-1",
+        studentClass: "ปัณณ์ / B1 / 40 ชั่วโมง",
+        branch: "Branch 1",
+        course: "B1",
+        duration: "40 hrs",
+        reportType: "Pre test",
+        teacherName: "อุ้ย (วรัชยา ศิรชาติสกุล)",
+        teacherShort: "อุ้ย",
+        status: "Pending",
+        createdAt: "2026-07-13T17:15:00Z"
+      },
+      {
+        id: "rep-24-1",
+        studentClass: "ซัน (ศุกภกฤต) / Pre-A1 / 60 ชั่วโมง",
+        branch: "Branch 1",
+        course: "Pre-A1",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "พิงค์ (ฐิตารีย์ เสกสรรค์สิน)",
+        teacherShort: "พิงค์",
+        status: "Pending",
+        createdAt: "2026-07-13T17:30:00Z"
+      },
+      {
+        id: "rep-24-2",
+        studentClass: "ซัน (ศุกภกฤต) / Pre-A1 / 60 ชั่วโมง",
+        branch: "Branch 1",
+        course: "Pre-A1",
+        duration: "60 hrs",
+        reportType: "20 hr",
+        teacherName: "Aom (Nareerat Wuttichaijaroen)",
+        teacherShort: "Aom",
+        status: "Pending",
+        createdAt: "2026-07-13T17:30:00Z"
+      },
+      {
+        id: "rep-24-3",
+        studentClass: "ซัน (ศุกภกฤต) / Pre-A1 / 60 ชั่วโมง",
+        branch: "Branch 1",
+        course: "Pre-A1",
+        duration: "60 hrs",
+        reportType: "40 hr",
+        teacherName: "Aom (Nareerat Wuttichaijaroen)",
+        teacherShort: "Aom",
+        status: "Pending",
+        createdAt: "2026-07-13T17:30:00Z"
+      },
+      {
+        id: "rep-25-1",
+        studentClass: "Mar-มาร์ (ณัฐสินี) / English For Business / Combo / 40hrs",
+        branch: "Branch 3",
+        course: "English For Business",
+        duration: "40 hrs",
+        reportType: "20 hr",
+        teacherName: "Anthony (Anthony Schwarzer)",
+        teacherShort: "Anthony",
+        status: "Pending",
+        createdAt: "2026-07-13T17:45:00Z"
+      },
+      {
+        id: "rep-25-2",
+        studentClass: "Mar-มาร์ (ณัฐสินี) / English For Business / Combo / 40hrs",
+        branch: "Branch 3",
+        course: "English For Business",
+        duration: "40 hrs",
+        reportType: "Pre test",
+        teacherName: "Film (Tanich Rakkitkul)",
+        teacherShort: "Film",
+        status: "Pending",
+        createdAt: "2026-07-13T17:45:00Z"
+      },
+      {
+        id: "rep-26-1",
+        studentClass: "แพรว (ภัสสร์ธษา) / A2 / 60 ชั่วโมง",
+        branch: "Branch 1",
+        course: "A2",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "Film (Tanich Rakkitkul)",
+        teacherShort: "Film",
+        status: "Pending",
+        createdAt: "2026-07-13T18:00:00Z"
+      },
+      {
+        id: "rep-26-2",
+        studentClass: "แพรว (ภัสสร์ธษา) / A2 / 60 ชั่วโมง",
+        branch: "Branch 1",
+        course: "A2",
+        duration: "60 hrs",
+        reportType: "20 hr",
+        teacherName: "Koad (Koadchamon Sudsainet)",
+        teacherShort: "Koad",
+        status: "Pending",
+        createdAt: "2026-07-13T18:00:00Z"
+      },
+      {
+        id: "rep-27-1",
+        studentClass: "Porjai / Yok / Kaowsuay / A2 / Combo / 80hrs",
+        branch: "Branch 1",
+        course: "A2",
+        duration: "80 hrs",
+        reportType: "60 hr",
+        teacherName: "Anthony (Anthony Schwarzer)",
+        teacherShort: "Anthony",
+        status: "Pending",
+        createdAt: "2026-07-13T18:15:00Z"
+      },
+      {
+        id: "rep-27-2",
+        studentClass: "Porjai / Yok / Kaowsuay / A2 / Combo / 80hrs",
+        branch: "Branch 1",
+        course: "A2",
+        duration: "80 hrs",
+        reportType: "40 hr",
+        teacherName: "Film (Tanich Rakkitkul)",
+        teacherShort: "Film",
+        status: "Pending",
+        createdAt: "2026-07-13T18:15:00Z"
+      },
+      {
+        id: "rep-27-3",
+        studentClass: "Porjai / Yok / Kaowsuay / A2 / Combo / 80hrs",
+        branch: "Branch 1",
+        course: "A2",
+        duration: "80 hrs",
+        reportType: "20 hr",
+        teacherName: "Film (Tanich Rakkitkul)",
+        teacherShort: "Film",
+        status: "Pending",
+        createdAt: "2026-07-13T18:15:00Z"
+      },
+      {
+        id: "rep-27-4",
+        studentClass: "Porjai / Yok / Kaowsuay / A2 / Combo / 80hrs",
+        branch: "Branch 1",
+        course: "A2",
+        duration: "80 hrs",
+        reportType: "Pre test",
+        teacherName: "Film (Tanich Rakkitkul)",
+        teacherShort: "Film",
+        status: "Pending",
+        createdAt: "2026-07-13T18:15:00Z"
+      },
+      {
+        id: "rep-28-1",
+        studentClass: "ริบบิ้น / Eng-CH / A1 / 120 ชั่วโมง",
+        branch: "Branch 3",
+        course: "Eng-CH",
+        duration: "120 hrs",
+        reportType: "100 hr",
+        teacherName: "คิตตี้ (พลอยยุคล ตั้งตระกูล)",
+        teacherShort: "คิตตี้",
+        status: "Pending",
+        createdAt: "2026-07-13T18:30:00Z"
+      },
+      {
+        id: "rep-28-2",
+        studentClass: "ริบบิ้น / Eng-CH / A1 / 120 ชั่วโมง",
+        branch: "Branch 3",
+        course: "Eng-CH",
+        duration: "120 hrs",
+        reportType: "80 hr",
+        teacherName: "คิตตี้ (พลอยยุคล ตั้งตระกูล)",
+        teacherShort: "คิตตี้",
+        status: "Pending",
+        createdAt: "2026-07-13T18:30:00Z"
+      },
+      {
+        id: "rep-28-3",
+        studentClass: "ริบบิ้น / Eng-CH / A1 / 120 ชั่วโมง",
+        branch: "Branch 3",
+        course: "Eng-CH",
+        duration: "120 hrs",
+        reportType: "60 hr",
+        teacherName: "คิตตี้ (พลอยยุคล ตั้งตระกูล)",
+        teacherShort: "คิตตี้",
+        status: "Pending",
+        createdAt: "2026-07-13T18:30:00Z"
+      },
+      {
+        id: "rep-29-1",
+        studentClass: "กัตจัง / jolly1 / 60 ชั่วโมง",
+        branch: "Branch 1",
+        course: "jolly1",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "Aom (Nareerat Wuttichaijaroen)",
+        teacherShort: "Aom",
+        status: "Pending",
+        createdAt: "2026-07-13T18:45:00Z"
+      },
+      {
+        id: "rep-30-1",
+        studentClass: "อาโป / อ๋อง / เก้า / Jolly1 / 60hrs",
+        branch: "Branch 1",
+        course: "Jolly1",
+        duration: "60 hrs",
+        reportType: "20 hr",
+        teacherName: "พิงค์ (ฐิตารีย์ เสกสรรค์สิน)",
+        teacherShort: "พิงค์",
+        status: "Pending",
+        createdAt: "2026-07-13T19:00:00Z"
+      },
+      {
+        id: "rep-30-2",
+        studentClass: "อาโป / อ๋อง / เก้า / Jolly1 / 60hrs",
+        branch: "Branch 1",
+        course: "Jolly1",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "พิงค์ (ฐิตารีย์ เสกสรรค์สิน)",
+        teacherShort: "พิงค์",
+        status: "Pending",
+        createdAt: "2026-07-13T19:00:00Z"
+      },
+      {
+        id: "rep-31-1",
+        studentClass: "แพทตี้ (ณปภัช) - Patty / B1+ / Combo",
+        branch: "Branch 1",
+        course: "B1+",
+        duration: "60 hrs",
+        reportType: "40 hr",
+        teacherName: "พิงค์ (ฐิตารีย์ เสกสรรค์สิน)",
+        teacherShort: "พิงค์",
+        status: "Pending",
+        createdAt: "2026-07-13T19:15:00Z"
+      },
+      {
+        id: "rep-31-2",
+        studentClass: "แพทตี้ (ณปภัช) - Patty / B1+ / Combo",
+        branch: "Branch 1",
+        course: "B1+",
+        duration: "60 hrs",
+        reportType: "20 hr",
+        teacherName: "Nu (Jirarat Butnean)",
+        teacherShort: "Nu",
+        status: "Pending",
+        createdAt: "2026-07-13T19:15:00Z"
+      },
+      {
+        id: "rep-31-3",
+        studentClass: "แพทตี้ (ณปภัช) - Patty / B1+ / Combo",
+        branch: "Branch 1",
+        course: "B1+",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "Annie (Antarika Ruamrak)",
+        teacherShort: "Annie",
+        status: "Pending",
+        createdAt: "2026-07-13T19:15:00Z"
+      },
+      {
+        id: "rep-32-1",
+        studentClass: "Poy / Chokun / Pre-A1 Kids / Combo / 60hrs",
+        branch: "Branch 1",
+        course: "Pre-A1",
+        duration: "60 hrs",
+        reportType: "40 hr",
+        teacherName: "Anthony (Anthony Schwarzer)",
+        teacherShort: "Anthony",
+        status: "Pending",
+        createdAt: "2026-07-13T19:30:00Z"
+      },
+      {
+        id: "rep-33-1",
+        studentClass: "ชิลล์ / Pre-A1 / 60 ชั่วโมง",
+        branch: "Branch 1",
+        course: "Pre-A1",
+        duration: "60 hrs",
+        reportType: "40 hr",
+        teacherName: "Wine (Natcha Chansilp)",
+        teacherShort: "Wine",
+        status: "Pending",
+        createdAt: "2026-07-13T19:45:00Z"
+      },
+      {
+        id: "rep-34-1",
+        studentClass: "หญิง / นุ่น / A2 / 60 ชั่วโมง",
+        branch: "Branch 1",
+        course: "A2",
+        duration: "60 hrs",
+        reportType: "40 hr",
+        teacherName: "สา (สารวัตร เกษทองมา)",
+        teacherShort: "สา",
+        status: "Pending",
+        createdAt: "2026-07-13T20:00:00Z"
+      },
+      {
+        id: "rep-34-2",
+        studentClass: "หญิง / นุ่น / A2 / 60 ชั่วโมง",
+        branch: "Branch 1",
+        course: "A2",
+        duration: "60 hrs",
+        reportType: "20 hr",
+        teacherName: "สา (สารวัตร เกษทองมา)",
+        teacherShort: "สา",
+        status: "Pending",
+        createdAt: "2026-07-13T20:00:00Z"
+      },
+      {
+        id: "rep-34-3",
+        studentClass: "หญิง / นุ่น / A2 / 60 ชั่วโมง",
+        branch: "Branch 1",
+        course: "A2",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "Film (Tanich Rakkitkul)",
+        teacherShort: "Film",
+        status: "Pending",
+        createdAt: "2026-07-13T20:00:00Z"
+      },
+      {
+        id: "rep-35-1",
+        studentClass: "Pai / Fam3 / Combo / 60hrs",
+        branch: "Branch 1",
+        course: "Fam3",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "Aom (Nareerat Wuttichaijaroen)",
+        teacherShort: "Aom",
+        status: "Pending",
+        createdAt: "2026-07-13T20:15:00Z"
+      },
+      {
+        id: "rep-36-1",
+        studentClass: "เนิร์ส (Nurse) / Vocab&Grammar2-3 / 120 ชั่วโมง",
+        branch: "Branch 1",
+        course: "Vocab&Grammar",
+        duration: "120 hrs",
+        reportType: "Pre test",
+        teacherName: "Aom (Nareerat Wuttichaijaroen)",
+        teacherShort: "Aom",
+        status: "Pending",
+        createdAt: "2026-07-13T20:30:00Z"
+      },
+      {
+        id: "rep-37-1",
+        studentClass: "Namcha / IELTS / 40hrs",
+        branch: "Branch 1",
+        course: "IELTS",
+        duration: "40 hrs",
+        reportType: "20 hr",
+        teacherName: "Anthony (Anthony Schwarzer)",
+        teacherShort: "Anthony",
+        status: "Pending",
+        createdAt: "2026-07-13T20:45:00Z"
+      },
+      {
+        id: "rep-37-2",
+        studentClass: "Namcha / IELTS / 40hrs",
+        branch: "Branch 1",
+        course: "IELTS",
+        duration: "40 hrs",
+        reportType: "Pre test",
+        teacherName: "Anthony (Anthony Schwarzer)",
+        teacherShort: "Anthony",
+        status: "Pending",
+        createdAt: "2026-07-13T20:45:00Z"
+      },
+      {
+        id: "rep-38-1",
+        studentClass: "เอิร์ธ / Pre-IELTS / 60 ชั่วโมง",
+        branch: "Online",
+        course: "Pre-IELTS",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "เวย์ (Wayne Teacher)",
+        teacherShort: "เวย์",
+        status: "Pending",
+        createdAt: "2026-07-13T21:00:00Z"
+      },
+      {
+        id: "rep-39-1",
+        studentClass: "จันทร์เจ้า / ไอซ์ซิ่ง / Fam4 / 60 ชั่วโมง",
+        branch: "Branch 3",
+        course: "Fam4",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "Net (Chonthicha Angsutti)",
+        teacherShort: "Net",
+        status: "Pending",
+        createdAt: "2026-07-13T21:15:00Z"
+      },
+      {
+        id: "rep-40-1",
+        studentClass: "น้ำเพชร / Fam3 / 60 ชั่วโมง",
+        branch: "Branch 1",
+        course: "Fam3",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "Annie (Antarika Ruamrak)",
+        teacherShort: "Annie",
+        status: "Pending",
+        createdAt: "2026-07-13T21:30:00Z"
+      },
+      {
+        id: "rep-41-1",
+        studentClass: "น้ำทิพย์ / รพี / B1 / 60 ชม",
+        branch: "Branch 1",
+        course: "B1",
+        duration: "60 hrs",
+        reportType: "20 hr",
+        teacherName: "อุ้ย (วรัชยา ศิรชาติสกุล)",
+        teacherShort: "อุ้ย",
+        status: "Pending",
+        createdAt: "2026-07-13T21:45:00Z"
+      },
+      {
+        id: "rep-41-2",
+        studentClass: "น้ำทิพย์ / รพี / B1 / 60 ชม",
+        branch: "Branch 1",
+        course: "B1",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "สา (สารวัตร เกษทองมา)",
+        teacherShort: "สา",
+        status: "Pending",
+        createdAt: "2026-07-13T21:45:00Z"
+      },
+      {
+        id: "rep-42-1",
+        studentClass: "แบม / IELTS Grammar & IELTS / 80 ชั่วโมง",
+        branch: "Branch 1",
+        course: "IELTS",
+        duration: "80 hrs",
+        reportType: "40 hr",
+        teacherName: "Nu (Jirarat Butnean)",
+        teacherShort: "Nu",
+        status: "Pending",
+        createdAt: "2026-07-13T22:00:00Z"
+      },
+      {
+        id: "rep-42-2",
+        studentClass: "แบม / IELTS Grammar & IELTS / 80 ชั่วโมง",
+        branch: "Branch 1",
+        course: "IELTS",
+        duration: "80 hrs",
+        reportType: "20 hr",
+        teacherName: "Film (Tanich Rakkitkul)",
+        teacherShort: "Film",
+        status: "Pending",
+        createdAt: "2026-07-13T22:00:00Z"
+      },
+      {
+        id: "rep-42-3",
+        studentClass: "แบม / IELTS Grammar & IELTS / 80 ชั่วโมง",
+        branch: "Branch 1",
+        course: "IELTS",
+        duration: "80 hrs",
+        reportType: "Pre test",
+        teacherName: "Nu (Jirarat Butnean)",
+        teacherShort: "Nu",
+        status: "Pending",
+        createdAt: "2026-07-13T22:00:00Z"
+      },
+      {
+        id: "rep-43-1",
+        studentClass: "ไนซ์ / ฟ้าใส / แบม / A1+ / 60hrs",
+        branch: "Branch 3",
+        course: "A1+",
+        duration: "60 hrs",
+        reportType: "40 hr",
+        teacherName: "Wine (Natcha Chansilp)",
+        teacherShort: "Wine",
+        status: "Pending",
+        createdAt: "2026-07-13T22:15:00Z"
+      },
+      {
+        id: "rep-44-1",
+        studentClass: "ฝ้าย (Fai) - (ณัฏฐิกา) / B1 / Headway / Combo / 60hrs",
+        branch: "Branch 1",
+        course: "B1",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "Nu (Jirarat Butnean)",
+        teacherShort: "Nu",
+        status: "Pending",
+        createdAt: "2026-07-13T22:30:00Z"
+      },
+      {
+        id: "rep-44-2",
+        studentClass: "ฝ้าย (Fai) - (ณัฏฐิกา) / B1 / Headway / Combo / 60hrs",
+        branch: "Branch 1",
+        course: "B1",
+        duration: "60 hrs",
+        reportType: "20 hr",
+        teacherName: "Nu (Jirarat Butnean)",
+        teacherShort: "Nu",
+        status: "Pending",
+        createdAt: "2026-07-13T22:30:00Z"
+      },
+      {
+        id: "rep-44-3",
+        studentClass: "ฝ้าย (Fai) - (ณัฏฐิกา) / B1 / Headway / Combo / 60hrs",
+        branch: "Branch 1",
+        course: "B1",
+        duration: "60 hrs",
+        reportType: "40 hr",
+        teacherName: "แมทธิว (Matthew Teacher)",
+        teacherShort: "แมทธิว",
+        status: "Pending",
+        createdAt: "2026-07-13T22:30:00Z"
+      },
+      {
+        id: "rep-45-1",
+        studentClass: "หนูนา (ขนิษฐา) / A1+ / 60 ชั่วโมง",
+        branch: "Branch 1",
+        course: "A1+",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "Film (Tanich Rakkitkul)",
+        teacherShort: "Film",
+        status: "Pending",
+        createdAt: "2026-07-13T22:45:00Z"
+      },
+      {
+        id: "rep-46-1",
+        studentClass: "เบสท์ (Best) / Pre-IELTS / 60ชม",
+        branch: "Branch 3",
+        course: "Pre-IELTS",
+        duration: "60 hrs",
+        reportType: "40 hr",
+        teacherName: "Koad (Koadchamon Sudsainet)",
+        teacherShort: "Koad",
+        status: "Pending",
+        createdAt: "2026-07-13T23:00:00Z"
+      },
+      {
+        id: "rep-46-2",
+        studentClass: "เบสท์ (Best) / Pre-IELTS / 60ชม",
+        branch: "Branch 3",
+        course: "Pre-IELTS",
+        duration: "60 hrs",
+        reportType: "20 hr",
+        teacherName: "Nu (Jirarat Butnean)",
+        teacherShort: "Nu",
+        status: "Pending",
+        createdAt: "2026-07-13T23:00:00Z"
+      },
+      {
+        id: "rep-46-3",
+        studentClass: "เบสท์ (Best) / Pre-IELTS / 60ชม",
+        branch: "Branch 3",
+        course: "Pre-IELTS",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "Nu (Jirarat Butnean)",
+        teacherShort: "Nu",
+        status: "Pending",
+        createdAt: "2026-07-13T23:00:00Z"
+      },
+      {
+        id: "rep-47-1",
+        studentClass: "แอน / แพน / น้ำขิง / ตั๊ก / A1 / 60 ชั่วโมง",
+        branch: "Branch 3",
+        course: "A1",
+        duration: "60 hrs",
+        reportType: "60 hr",
+        teacherName: "Net (Chonthicha Angsutti)",
+        teacherShort: "Net",
+        status: "Pending",
+        createdAt: "2026-07-13T23:15:00Z"
+      },
+      {
+        id: "rep-47-2",
+        studentClass: "แอน / แพน / น้ำขิง / ตั๊ก / A1 / 60 ชั่วโมง",
+        branch: "Branch 3",
+        course: "A1",
+        duration: "60 hrs",
+        reportType: "40 hr",
+        teacherName: "Wine (Natcha Chansilp)",
+        teacherShort: "Wine",
+        status: "Pending",
+        createdAt: "2026-07-13T23:15:00Z"
+      },
+      {
+        id: "rep-47-3",
+        studentClass: "แอน / แพน / น้ำขิง / ตั๊ก / A1 / 60 ชั่วโมง",
+        branch: "Branch 3",
+        course: "A1",
+        duration: "60 hrs",
+        reportType: "20 hr",
+        teacherName: "Net (Chonthicha Angsutti)",
+        teacherShort: "Net",
+        status: "Pending",
+        createdAt: "2026-07-13T23:15:00Z"
+      },
+      {
+        id: "rep-48-1",
+        studentClass: "Shisha (Suteemon) - ชิชา (สุธีมนต์) / A2 / Combo / 60hrs",
+        branch: "Branch 1",
+        course: "A2",
+        duration: "60 hrs",
+        reportType: "40 hr",
+        teacherName: "Film (Tanich Rakkitkul)",
+        teacherShort: "Film",
+        status: "Pending",
+        createdAt: "2026-07-13T23:30:00Z"
+      },
+      {
+        id: "rep-48-2",
+        studentClass: "Shisha (Suteemon) - ชิชา (สุธีมนต์) / A2 / Combo / 60hrs",
+        branch: "Branch 1",
+        course: "A2",
+        duration: "60 hrs",
+        reportType: "20 hr",
+        teacherName: "Anthony (Anthony Schwarzer)",
+        teacherShort: "Anthony",
+        status: "Pending",
+        createdAt: "2026-07-13T23:30:00Z"
+      },
+      {
+        id: "rep-48-3",
+        studentClass: "Shisha (Suteemon) - ชิชา (สุธีมนต์) / A2 / Combo / 60hrs",
+        branch: "Branch 1",
+        course: "A2",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "Annie (Antarika Ruamrak)",
+        teacherShort: "Annie",
+        status: "Pending",
+        createdAt: "2026-07-13T23:30:00Z"
+      },
+      {
+        id: "rep-49-1",
+        studentClass: "Kong (Kongkaroon) / Jolly1 / 60hrs",
+        branch: "Branch 1",
+        course: "Jolly1",
+        duration: "60 hrs",
+        reportType: "20 hr",
+        teacherName: "แมทธิว (Matthew Teacher)",
+        teacherShort: "แมทธิว",
+        status: "Pending",
+        createdAt: "2026-07-13T23:45:00Z"
+      },
+      {
+        id: "rep-50-1",
+        studentClass: "เอิร์ธ (Earth) / ภันเต (Phante) / Fam6 / Combo / 60hrs",
+        branch: "Branch 1",
+        course: "Fam6",
+        duration: "60 hrs",
+        reportType: "40 hr",
+        teacherName: "Andre (Andre van der Merwe)",
+        teacherShort: "Andre",
+        status: "Pending",
+        createdAt: "2026-07-14T00:00:00Z"
+      },
+      {
+        id: "rep-51-1",
+        studentClass: "Pupha / Ozone / Ava / Jolly1 / 60hrs",
+        branch: "Branch 1",
+        course: "Jolly1",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "Milli (มิลลิเซนต์ แวน เดอร์ เมอร์เวอ)",
+        teacherShort: "Milli",
+        status: "Pending",
+        createdAt: "2026-07-14T00:10:00Z"
+      },
+      {
+        id: "rep-52-1",
+        studentClass: "ณิชา Nicha / ตรัยคุณ TaiKhun / ข้าวจี่ KhaoJee / Jolly3",
+        branch: "Branch 1",
+        course: "Jolly3",
+        duration: "60 hrs",
+        reportType: "40 hr",
+        teacherName: "แมทธิว (Matthew Teacher)",
+        teacherShort: "แมทธิว",
+        status: "Pending",
+        createdAt: "2026-07-14T00:20:00Z"
+      },
+      {
+        id: "rep-52-2",
+        studentClass: "ณิชา Nicha / ตรัยคุณ TaiKhun / ข้าวจี่ KhaoJee / Jolly3",
+        branch: "Branch 1",
+        course: "Jolly3",
+        duration: "60 hrs",
+        reportType: "20 hr",
+        teacherName: "แมทธิว (Matthew Teacher)",
+        teacherShort: "แมทธิว",
+        status: "Pending",
+        createdAt: "2026-07-14T00:20:00Z"
+      },
+      {
+        id: "rep-52-3",
+        studentClass: "ณิชา Nicha / ตรัยคุณ TaiKhun / ข้าวจี่ KhaoJee / Jolly3",
+        branch: "Branch 1",
+        course: "Jolly3",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "แมทธิว (Matthew Teacher)",
+        teacherShort: "แมทธิว",
+        status: "Pending",
+        createdAt: "2026-07-14T00:20:00Z"
+      },
+      {
+        id: "rep-53-1",
+        studentClass: "ไทด์ / ดรีม / Elementary / 60ชม",
+        branch: "Branch 1",
+        course: "Elementary",
+        duration: "60 hrs",
+        reportType: "40 hr",
+        teacherName: "Nu (Jirarat Butnean)",
+        teacherShort: "Nu",
+        status: "Pending",
+        createdAt: "2026-07-14T00:30:00Z"
+      },
+      {
+        id: "rep-53-2",
+        studentClass: "ไทด์ / ดรีม / Elementary / 60ชม",
+        branch: "Branch 1",
+        course: "Elementary",
+        duration: "60 hrs",
+        reportType: "40 hr",
+        teacherName: "Film (Tanich Rakkitkul)",
+        teacherShort: "Film",
+        status: "Pending",
+        createdAt: "2026-07-14T00:30:00Z"
+      },
+      {
+        id: "rep-53-3",
+        studentClass: "ไทด์ / ดรีม / Elementary / 60ชม",
+        branch: "Branch 1",
+        course: "Elementary",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "Film (Tanich Rakkitkul)",
+        teacherShort: "Film",
+        status: "Pending",
+        createdAt: "2026-07-14T00:30:00Z"
+      },
+      {
+        id: "rep-54-1",
+        studentClass: "Jaylin / B1 / Combo / 60Hrs",
+        branch: "Branch 1",
+        course: "B1",
+        duration: "60 hrs",
+        reportType: "20 hr",
+        teacherName: "Anthony (Anthony Schwarzer)",
+        teacherShort: "Anthony",
+        status: "Pending",
+        createdAt: "2026-07-14T00:32:00Z"
+      },
+      {
+        id: "rep-55-1",
+        studentClass: "ปุน (ปุญญพัฒน์) / A2 / 60 ชั่วโมง",
+        branch: "Branch 1",
+        course: "A2",
+        duration: "60 hrs",
+        reportType: "20 hr",
+        teacherName: "Koad (Koadchamon Sudsainet)",
+        teacherShort: "Koad",
+        status: "Pending",
+        createdAt: "2026-07-14T00:35:00Z"
+      },
+      {
+        id: "rep-56-1",
+        studentClass: "อิ้งค์ / Fam1 / สาขา1",
+        branch: "Branch 1",
+        course: "Fam1",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "Aom (Nareerat Wuttichaijaroen)",
+        teacherShort: "Aom",
+        status: "Pending",
+        createdAt: "2026-07-14T00:37:00Z"
+      },
+      {
+        id: "rep-57-1",
+        studentClass: "Nat (Oraphan) / B1 / Combo / 60hrs / Follow-Up",
+        branch: "Branch 3",
+        course: "B1",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "Film (Tanich Rakkitkul)",
+        teacherShort: "Film",
+        status: "Pending",
+        createdAt: "2026-07-14T00:40:00Z"
+      },
+      {
+        id: "rep-57-2",
+        studentClass: "Nat (Oraphan) / B1 / Combo / 60hrs / Follow-Up",
+        branch: "Branch 3",
+        course: "B1",
+        duration: "60 hrs",
+        reportType: "20 hr",
+        teacherName: "Film (Tanich Rakkitkul)",
+        teacherShort: "Film",
+        status: "Pending",
+        createdAt: "2026-07-14T00:40:00Z"
+      },
+      {
+        id: "rep-58-1",
+        studentClass: "นาเดีย / CH-Starter / สาขา 3",
+        branch: "Branch 3",
+        course: "CH-Starter",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "คิตตี้ (พลอยยุคล ตั้งตระกูล)",
+        teacherShort: "คิตตี้",
+        status: "Pending",
+        createdAt: "2026-07-14T00:41:00Z"
+      },
+      {
+        id: "rep-59-1",
+        studentClass: "แบงค์ (นพศักดิ์) / Pre-A1 / 60 ชั่วโมง",
+        branch: "Branch 3",
+        course: "Pre-A1",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "พิงค์ (ฐิตารีย์ เสกสรรค์สิน)",
+        teacherShort: "พิงค์",
+        status: "Pending",
+        createdAt: "2026-07-14T00:42:00Z"
+      },
+      {
+        id: "rep-60-1",
+        studentClass: "เคโอ / Chinese / 40 ชั่วโมง",
+        branch: "Branch 1",
+        course: "Chinese",
+        duration: "40 hrs",
+        reportType: "20 hr",
+        teacherName: "Wang (Heng Wang)",
+        teacherShort: "Wang",
+        status: "Pending",
+        createdAt: "2026-07-14T00:43:00Z"
+      },
+      {
+        id: "rep-60-2",
+        studentClass: "เคโอ / Chinese / 40 ชั่วโมง",
+        branch: "Branch 1",
+        course: "Chinese",
+        duration: "40 hrs",
+        reportType: "Pre test",
+        teacherName: "Wang (Heng Wang)",
+        teacherShort: "Wang",
+        status: "Pending",
+        createdAt: "2026-07-14T00:43:00Z"
+      },
+      {
+        id: "rep-61-1",
+        studentClass: "โบนัส / A2 / 60 ชั่วโมง",
+        branch: "Branch 3",
+        course: "A2",
+        duration: "60 hrs",
+        reportType: "Pre test",
+        teacherName: "พิงค์ (ฐิตารีย์ เสกสรรค์สิน)",
+        teacherShort: "พิงค์",
+        status: "Pending",
+        createdAt: "2026-07-14T00:44:00Z"
+      },
+      {
+        id: "rep-62-1",
+        studentClass: "อคิน (Akin) / Jolly1 / 60hrs",
+        branch: "Branch 1",
+        course: "Jolly1",
+        duration: "60 hrs",
+        reportType: "40 hr",
+        teacherName: "Anthony (Anthony Schwarzer)",
+        teacherShort: "Anthony",
+        status: "Pending",
+        createdAt: "2026-07-14T00:45:00Z"
+      },
+      {
+        id: "rep-63-1",
+        studentClass: "อาคิน / Family2 / 40 ชั่วโมง",
+        branch: "Branch 3",
+        course: "Family2",
+        duration: "40 hrs",
+        reportType: "Pre test",
+        teacherName: "Aom (Nareerat Wuttichaijaroen)",
+        teacherShort: "Aom",
+        status: "Pending",
+        createdAt: "2026-07-14T00:46:00Z"
+      },
+      {
+        id: "rep-64-1",
+        studentClass: "ปุณ (ปุณยวีร์) / อาร์ม (เทียนชัย) / Pre-A1 / 80 ชั่วโมง",
+        branch: "Branch 3",
+        course: "Pre-A1",
+        duration: "80 hrs",
+        reportType: "Pre test",
+        teacherName: "Film (Tanich Rakkitkul)",
+        teacherShort: "Film",
+        status: "Pending",
+        createdAt: "2026-07-14T00:47:00Z"
+      },
+      {
+        id: "rep-65-1",
+        studentClass: "อี๊ด (ดวงใจ) / A2 / 60 ชั่วโมง",
+        branch: "Branch 3",
+        course: "A2",
+        duration: "60 hrs",
+        reportType: "20 hr",
+        teacherName: "สา (สารวัตร เกษทองมา)",
+        teacherShort: "สา",
+        status: "Pending",
+        createdAt: "2026-07-14T00:48:00Z"
+      },
+      {
+        id: "rep-66-1",
+        studentClass: "ไตเติ้ล (Title) / A2+ / 60hrs / Combo",
+        branch: "Branch 3",
+        course: "A2+",
+        duration: "60 hrs",
+        reportType: "60 hr",
+        teacherName: "สา (สารวัตร เกษทองมา)",
+        teacherShort: "สา",
+        status: "Pending",
+        createdAt: "2026-07-14T00:49:00Z"
+      },
+      {
+        id: "rep-66-2",
+        studentClass: "ไตเติ้ล (Title) / A2+ / 60hrs / Combo",
+        branch: "Branch 3",
+        course: "A2+",
+        duration: "60 hrs",
+        reportType: "20 hr",
+        teacherName: "Annie (Antarika Ruamrak)",
+        teacherShort: "Annie",
+        status: "Pending",
+        createdAt: "2026-07-14T00:49:00Z"
+      },
+      {
+        id: "rep-67-1",
+        studentClass: "Itch / Atang / Grace / Fam4 / Combo / 40hrs",
+        branch: "Branch 1",
+        course: "Fam4",
+        duration: "40 hrs",
+        reportType: "Pre test",
+        teacherName: "พิงค์ (ฐิตารีย์ เสกสรรค์สิน)",
+        teacherShort: "พิงค์",
+        status: "Pending",
+        createdAt: "2026-07-14T00:50:00Z"
+      },
+      {
+        id: "rep-67-2",
+        studentClass: "Itch / Atang / Grace / Fam4 / Combo / 40hrs",
+        branch: "Branch 1",
+        course: "Fam4",
+        duration: "40 hrs",
+        reportType: "20 hr",
+        teacherName: "Net (Chonthicha Angsutti)",
+        teacherShort: "Net",
+        status: "Pending",
+        createdAt: "2026-07-14T00:50:00Z"
+      }
+    ];
+
+    // ----------------------------------------------------
+    // APP STATE & STORAGE INTEGRATION (TRY/CATCH WRAPPED)
+    // ----------------------------------------------------
+    let reports = [];
+    let selectedTeacher = null;
+
+    // Filter states
+    let portalSearchTerm = '';
+    let portalSelectedBranch = 'All';
+    let dashSearchTerm = '';
+    let dashSelectedMilestone = '';
+    let dashSelectedBranch = '';
+    let dashViewMode = 'cards'; // 'cards' | 'table'
+
+    // Safely load from localStorage with try-catch to block security exceptions inside sandboxed iframes
+    function initApp() {
+      try {
+        const savedReports = localStorage.getItem('teacher_pending_reports');
+        if (savedReports) {
+          const parsed = JSON.parse(savedReports);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            reports = parsed;
+          } else {
+            reports = JSON.parse(JSON.stringify(INITIAL_REPORTS));
+          }
+        } else {
+          reports = JSON.parse(JSON.stringify(INITIAL_REPORTS));
+          localStorage.setItem('teacher_pending_reports', JSON.stringify(reports));
+        }
+      } catch (e) {
+        console.warn('LocalStorage blocked or unavailable. Falling back to in-memory state.');
+        reports = JSON.parse(JSON.stringify(INITIAL_REPORTS));
+      }
+
+      try {
+        selectedTeacher = localStorage.getItem('selected_teacher_name') || null;
+      } catch (e) {
+        selectedTeacher = null;
+      }
+    }
+
+    function saveReports() {
+      try {
+        localStorage.setItem('teacher_pending_reports', JSON.stringify(reports));
+      } catch (e) {
+        // Fallback silently
+      }
+    }
+
+    function saveSelectedTeacher(name) {
+      selectedTeacher = name;
+      try {
+        if (name) {
+          localStorage.setItem('selected_teacher_name', name);
+        } else {
+          localStorage.removeItem('selected_teacher_name');
+        }
+      } catch (e) {
+        // Fallback silently
+      }
+    }
+
+    // Colors for avatars
+    const avatarColors = [
+      'from-indigo-500 to-blue-500 text-white',
+      'from-purple-500 to-pink-500 text-white',
+      'from-emerald-500 to-teal-500 text-white',
+      'from-amber-500 to-orange-500 text-white',
+      'from-blue-500 to-cyan-500 text-white',
+      'from-rose-500 to-pink-500 text-white',
+    ];
+
+    function getAvatarColor(name) {
+      let sum = 0;
+      for (let i = 0; i < name.length; i++) {
+        sum += name.charCodeAt(i);
+      }
+      return avatarColors[sum % avatarColors.length];
+    }
+
+    // Toast notification trigger
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = "bg-zinc-900 text-white text-xs px-4 py-3 rounded-xl shadow-xl flex items-center space-x-2 animate-bounce transition-all duration-300";
+      toast.innerHTML = `
+        <div class="w-2 h-2 rounded-full bg-indigo-400"></div>
+        <span class="font-medium">${message}</span>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 2500);
+    }
+
+    // Copy to Clipboard helper
+    function copyToClipboard(text, successMsg) {
+      navigator.clipboard.writeText(text).then(() => {
+        showToast(successMsg);
+      }).catch(err => {
+        console.error('Failed to copy text: ', err);
+        showToast('ไม่สามารถคัดลอกได้อัตโนมัติ กรุณาลองอีกครั้ง');
+      });
+    }
+
+    // Reset app to main portal screen
+    window.goHome = function() {
+      saveSelectedTeacher(null);
+      // Reset dashboard filter state
+      dashSearchTerm = '';
+      dashSelectedMilestone = '';
+      dashSelectedBranch = '';
+      render();
+    };
+
+    // Select a teacher from grid
+    window.selectTeacher = function(name) {
+      saveSelectedTeacher(name);
+      render();
+    };
+
+    // Toggle specific report completed/pending status
+    window.toggleReportStatus = function(reportId) {
+      const report = reports.find(r => r.id === reportId);
+      if (report) {
+        report.status = report.status === 'Completed' ? 'Pending' : 'Completed';
+        saveReports();
+        render();
+        showToast(`อัปเดตคลาส "${report.course}" เป็น ${report.status === 'Completed' ? 'ส่งแล้ว' : 'ค้างส่ง'} เรียบร้อย!`);
+      }
+    };
+
+    // ----------------------------------------------------
+    // COMPONENT RENDERING ENGINE
+    // ----------------------------------------------------
+    
+    // RENDER 1: TEACHER SELECTION PORTAL
+    function renderTeacherPortal() {
+      // Aggregate stats per teacher
+      const summaryMap = {};
+      reports.forEach(r => {
+        const name = r.teacherName || 'Unknown Teacher';
+        if (!summaryMap[name]) {
+          summaryMap[name] = {
+            pending: 0,
+            followedUp: 0,
+            completed: 0,
+            shortName: r.teacherShort || name.split(' ')[0] || 'Teacher',
+            branches: new Set()
+          };
+        }
+        if (r.branch) {
+          summaryMap[name].branches.add(r.branch);
+        }
+        if (r.status === 'Pending') {
+          summaryMap[name].pending++;
+        } else if (r.status === 'Followed Up') {
+          summaryMap[name].followedUp++;
+        } else if (r.status === 'Completed') {
+          summaryMap[name].completed++;
+        }
+      });
+
+      const teachersList = Object.entries(summaryMap).map(([name, counts]) => ({
+        name,
+        shortName: counts.shortName,
+        pendingCount: counts.pending,
+        followedUpCount: counts.followedUp,
+        completedCount: counts.completed,
+        branches: Array.from(counts.branches)
+      })).sort((a, b) => b.pendingCount - a.pendingCount);
+
+      // Available branches
+      const branchSet = new Set();
+      reports.forEach(r => { if (r.branch) branchSet.add(r.branch); });
+      const branches = ['All', ...Array.from(branchSet).sort()];
+
+      // Filtered teachers
+      const filteredTeachers = teachersList.filter(t => {
+        const matchesSearch = t.name.toLowerCase().includes(portalSearchTerm.toLowerCase()) || 
+                              t.shortName.toLowerCase().includes(portalSearchTerm.toLowerCase());
+        const matchesBranch = portalSelectedBranch === 'All' || t.branches.includes(portalSelectedBranch);
+        return matchesSearch && matchesBranch;
+      });
+
+      let branchesHTML = branches.map(branch => `
+        <button
+          onclick="setPortalBranch('${branch}')"
+          class="px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+            portalSelectedBranch === branch
+              ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/10'
+              : 'bg-zinc-50 hover:bg-zinc-100 text-zinc-600 hover:text-zinc-900'
+          }"
+        >
+          ${branch === 'All' ? 'ทุกสาขา' : branch}
+        </button>
+      `).join('');
+
+      let gridHTML = '';
+      if (filteredTeachers.length === 0) {
+        gridHTML = `
+          <div class="bg-white border border-dashed border-zinc-200 rounded-3xl p-12 text-center text-zinc-500 shadow-sm col-span-full">
+            <i data-lucide="users" class="w-12 h-12 text-zinc-300 mx-auto mb-3"></i>
+            <p class="font-semibold text-zinc-800 text-sm">ไม่พบรายชื่อคุณครู</p>
+            <p class="text-xs text-zinc-400 mt-1">ลองเปลี่ยนคำค้นหาหรือเลือกสาขาอื่นๆ</p>
+          </div>
+        `;
+      } else {
+        gridHTML = filteredTeachers.map(teacher => {
+          const outstandingCount = teacher.pendingCount + teacher.followedUpCount;
+          return `
+            <div
+              onclick="selectTeacher('${teacher.name}')"
+              class="group cursor-pointer bg-white border border-zinc-100 hover:border-indigo-200 hover:shadow-lg rounded-2xl p-4.5 flex items-center justify-between transition-all duration-300"
+            >
+              <div class="flex items-center space-x-3.5 min-w-0">
+                <!-- Initials Avatar -->
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-tr ${getAvatarColor(teacher.name)} flex items-center justify-center text-sm font-extrabold shadow-sm flex-shrink-0">
+                  ${(teacher.shortName || 'T').slice(0, 2)}
+                </div>
+                
+                <!-- Teacher Info -->
+                <div class="min-w-0">
+                  <h3 class="font-bold text-sm text-zinc-800 group-hover:text-indigo-600 transition truncate" title="${teacher.name}">
+                    ${teacher.name}
+                  </h3>
+                  <div class="flex items-center gap-1.5 mt-1 text-[11px] text-zinc-400">
+                    <span class="font-mono bg-zinc-50 px-1.5 py-0.5 rounded font-semibold text-zinc-500">
+                      ${teacher.shortName}
+                    </span>
+                    <span>•</span>
+                    <span class="truncate max-w-[120px]" title="${teacher.branches.join(', ')}">
+                      ${teacher.branches.join(', ')}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Status Indicator Counter -->
+              <div class="flex items-center space-x-2 flex-shrink-0 pl-2">
+                ${outstandingCount > 0 ? `
+                  <span class="inline-flex items-center justify-center px-2.5 py-1 bg-red-50 text-red-600 group-hover:bg-red-100 rounded-full text-xs font-black transition">
+                    ${outstandingCount} คลาส
+                  </span>
+                ` : `
+                  <span class="inline-flex items-center justify-center p-1 bg-emerald-50 text-emerald-600 rounded-full text-xs" title="รายงานครบถ้วน!">
+                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                  </span>
+                `}
+                <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-300 group-hover:text-indigo-400 group-hover:translate-x-0.5 transition"></i>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      return `
+        <div class="max-w-4xl mx-auto space-y-8" id="teacher-portal-container">
+          
+          <!-- Portal Header Welcome Banner -->
+          <div class="text-center space-y-3">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-3xl bg-indigo-50 text-indigo-600 mb-2 border border-indigo-100 shadow-sm">
+              <i data-lucide="graduation-cap" class="w-8 h-8"></i>
+            </div>
+            <h1 class="text-2xl font-black text-zinc-900 tracking-tight sm:text-3xl">
+              ระบบตรวจสอบรายงานส่งค้าง
+            </h1>
+            <p class="text-sm text-zinc-500 max-w-lg mx-auto leading-relaxed">
+              ยินดีต้อนรับคุณครูทุกท่าน! กรุณาเลือกชื่อของคุณเพื่อตรวจสอบคลาสเรียนที่ยังไม่ได้ส่งคะแนนสอบหรือรายงานความคืบหน้า
+            </p>
+          </div>
+
+          <!-- Filters Card -->
+          <div class="bg-white border border-zinc-100 rounded-3xl p-5 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row gap-3">
+              <!-- Search Box -->
+              <div class="relative flex-1">
+                <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 w-4 h-4"></i>
+                <input
+                  id="portal-search-input"
+                  type="text"
+                  placeholder="พิมพ์ชื่อคุณครูเพื่อค้นหา... (Search your name)"
+                  value="${portalSearchTerm}"
+                  oninput="handlePortalSearch(this.value)"
+                  class="w-full pl-10 pr-4 py-2.5 bg-zinc-50 border border-zinc-200 rounded-2xl text-sm text-zinc-800 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all duration-200"
+                />
+              </div>
+
+              <!-- Branch Selector Tabs -->
+              <div class="flex items-center space-x-1.5 overflow-x-auto pb-1 sm:pb-0">
+                ${branchesHTML}
+              </div>
+            </div>
+          </div>
+
+          <!-- Teachers Directory Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="portal-teachers-grid">
+            ${gridHTML}
+          </div>
+
+          <!-- Coordinator Notice -->
+          <div class="text-center text-zinc-400 text-xs py-4">
+            <p>หากไม่มีชื่อของคุณครู หรือวิชาเรียนสอนค้าง กรุณาติดต่อฝ่ายประสานงานวิชาการเพื่อแก้ไขระบบ</p>
+          </div>
+
+        </div>
+      `;
+    }
+
+    // RENDER 2: PERSONALIZED TEACHER DASHBOARD
+    function renderTeacherDashboard() {
+      // Filter reports belonging specifically to this teacher
+      const myReports = reports.filter(r => r.teacherName === selectedTeacher);
+      
+      // Calculate Stats
+      const total = myReports.length;
+      const pending = myReports.filter(r => r.status === 'Pending').length;
+      const followedUp = myReports.filter(r => r.status === 'Followed Up').length;
+      const completed = myReports.filter(r => r.status === 'Completed').length;
+      const progressPercent = total > 0 ? Math.round((completed / total) * 100) : 100;
+
+      // Filter list of classes
+      const filteredReports = myReports.filter(r => {
+        const matchesSearch = dashSearchTerm === '' || 
+          r.studentClass.toLowerCase().includes(dashSearchTerm.toLowerCase()) ||
+          r.course.toLowerCase().includes(dashSearchTerm.toLowerCase());
+        const matchesMilestone = dashSelectedMilestone === '' || r.reportType === dashSelectedMilestone;
+        const matchesBranch = dashSelectedBranch === '' || r.branch === dashSelectedBranch;
+
+        return matchesSearch && matchesMilestone && matchesBranch;
+      });
+
+      // Filter options available
+      const milestoneSet = new Set();
+      const branchSet = new Set();
+      myReports.forEach(r => {
+        if (r.reportType) milestoneSet.add(r.reportType);
+        if (r.branch) branchSet.add(r.branch);
+      });
+      const filterMilestones = Array.from(milestoneSet).sort();
+      const filterBranches = Array.from(branchSet).sort();
+
+      // Group filtered reports for the "Cards View"
+      const groupedMap = {};
+      filteredReports.forEach(r => {
+        const key = r.studentClass;
+        if (!groupedMap[key]) {
+          groupedMap[key] = {
+            studentClass: r.studentClass,
+            branch: r.branch,
+            course: r.course,
+            duration: r.duration,
+            items: []
+          };
+        }
+        groupedMap[key].items.push(r);
+      });
+      const groupedClasses = Object.values(groupedMap);
+
+      // Create milestone styles helper
+      const getMilestoneStyle = (status) => {
+        switch (status) {
+          case 'Completed':
+            return 'bg-emerald-50 text-emerald-700 border-emerald-100';
+          case 'Followed Up':
+            return 'bg-amber-50 text-amber-700 border-amber-100';
+          default:
+            return 'bg-red-50 text-red-700 border-red-100';
+        }
+      };
+
+      // Construct Grouped Cards HTML
+      let cardsViewHTML = '';
+      if (groupedClasses.length === 0) {
+        cardsViewHTML = `
+          <div class="col-span-2 bg-white border border-dashed border-zinc-200 rounded-3xl p-12 text-center text-zinc-500 shadow-sm">
+            <i data-lucide="file-text" class="w-12 h-12 text-zinc-300 mx-auto mb-3"></i>
+            <p class="font-semibold text-zinc-800 text-sm">ไม่พบคลาสเรียนที่ค้นหา</p>
+            <p class="text-xs text-zinc-400 mt-1">ไม่มีข้อมูลรายงานค้างสำหรับเงื่อนไขการค้นหานี้</p>
+          </div>
+        `;
+      } else {
+        cardsViewHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">` + groupedClasses.map(cls => {
+          const activeCount = cls.items.filter(item => item.status !== 'Completed').length;
+          const hasCriticalPending = cls.items.some(item => item.status === 'Pending');
+
+          // Build Milestones list inside the card as read-only status elements
+          const milestonesListHTML = cls.items.map(item => `
+            <div class="flex items-center justify-between text-xs py-1.5 border-b border-zinc-100/50 last:border-0">
+              <div class="flex items-center space-x-2.5 min-w-0">
+                ${item.status === 'Completed' 
+                  ? `<span class="text-emerald-500 flex-shrink-0 flex items-center justify-center"><i data-lucide="check-circle-2" class="w-4 h-4"></i></span>` 
+                  : item.status === 'Followed Up'
+                    ? `<span class="text-amber-500 flex-shrink-0 flex items-center justify-center"><i data-lucide="alert-circle" class="w-4 h-4"></i></span>`
+                    : `<span class="text-red-500 flex-shrink-0 flex items-center justify-center"><i data-lucide="clock" class="w-4 h-4"></i></span>`
+                }
+                <span class="font-mono text-xs font-bold truncate ${item.status === 'Completed' ? 'text-zinc-400 font-normal' : 'text-zinc-800'}">
+                  ${item.reportType}
+                </span>
+              </div>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold border ${getMilestoneStyle(item.status)}">
+                ${item.status === 'Completed' ? 'ส่งแล้ว' : item.status === 'Followed Up' ? 'ตามแล้ว' : 'ค้างส่ง'}
+              </span>
+            </div>
+          `).join('');
+
+          // Copy specific class details
+          const classJSONStr = encodeURIComponent(JSON.stringify(cls));
+
+          return `
+            <div class="bg-white rounded-3xl p-5 border transition-all duration-300 flex flex-col justify-between hover:shadow-md ${
+              activeCount > 0 
+                ? hasCriticalPending 
+                  ? 'border-red-100 shadow-sm shadow-red-500/[0.01]' 
+                  : 'border-amber-100 shadow-sm'
+                : 'border-zinc-100 opacity-80'
+            }">
+              <div class="space-y-3.5">
+                
+                <!-- Card Top Info -->
+                <div class="flex items-start justify-between gap-3">
+                  <div class="space-y-1">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="bg-indigo-50 border border-indigo-100/50 text-indigo-700 text-[10px] font-black px-2 py-0.5 rounded-md">
+                        ${cls.course}
+                      </span>
+                      <span class="text-[10px] text-zinc-400 font-mono">
+                        ${cls.duration}
+                      </span>
+                    </div>
+                    <h3 class="font-extrabold text-sm text-zinc-800 leading-snug mt-1">
+                      ${cls.studentClass}
+                    </h3>
+                  </div>
+
+                  <!-- Location Badge -->
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold inline-flex items-center gap-0.5 whitespace-nowrap ${
+                    cls.branch === 'Branch 1' ? 'bg-blue-50 text-blue-700' :
+                    cls.branch === 'Branch 3' ? 'bg-purple-50 text-purple-700' :
+                    'bg-pink-50 text-pink-700'
+                  }">
+                    <i data-lucide="map-pin" class="w-2.5 h-2.5"></i>
+                    ${cls.branch}
+                  </span>
+                </div>
+
+                <!-- Outstanding reports list -->
+                <div class="bg-zinc-50 border border-zinc-100 rounded-xl p-3 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] text-zinc-400 font-bold block uppercase tracking-wider">สถานะรายงานประจำคลาส (Milestones)</span>
+                    ${activeCount > 0 ? `
+                      <span class="text-[10px] font-bold text-red-600">ค้างส่ง ${activeCount} รายการ</span>
+                    ` : `
+                      <span class="text-[10px] font-bold text-emerald-600">ส่งครบแล้ว 🎉</span>
+                    `}
+                  </div>
+                  
+                  <div class="space-y-1.5 mt-2">
+                    ${milestonesListHTML}
+                  </div>
+                </div>
+
+              </div>
+
+              <!-- Card Bottom Actions -->
+              <div class="flex items-center justify-between pt-4 mt-4 border-t border-zinc-100">
+                <span class="text-[10px] text-zinc-400 font-mono">
+                  ID: ${cls.items[0]?.id ? cls.items[0].id.slice(4) : ''}
+                </span>
+                ${activeCount > 0 ? `
+                  <button
+                    onclick="copyClassDetails('${classJSONStr}')"
+                    class="flex items-center gap-1.5 text-[11px] font-extrabold text-indigo-600 hover:text-indigo-800 transition"
+                  >
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                    <span>คัดลอกรายละเอียดคลาสนี้</span>
+                  </button>
+                ` : ''}
+              </div>
+
+            </div>
+          `;
+        }).join('') + `</div>`;
+      }
+
+      // Construct Table View HTML
+      let tableViewHTML = '';
+      if (filteredReports.length === 0) {
+        tableViewHTML = `
+          <div class="p-12 text-center text-zinc-500">
+            <i data-lucide="file-text" class="w-12 h-12 text-zinc-300 mx-auto mb-3"></i>
+            <p class="font-semibold text-zinc-800 text-sm">ไม่พบคลาสเรียนที่ค้นหา</p>
+            <p class="text-xs text-zinc-400 mt-1">ไม่มีข้อมูลรายงานความคืบหน้าที่ตรงกับเงื่อนไขการกรอง</p>
+          </div>
+        `;
+      } else {
+        tableViewHTML = `
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse table-auto text-xs">
+              <thead>
+                <tr class="bg-zinc-50 border-b border-zinc-100 text-[10px] text-zinc-400 uppercase tracking-wider font-bold">
+                  <th class="py-3 px-4 min-w-[280px]">ข้อมูลคลาสเรียนและนักเรียน (สถานะการรายงานเป็นแบบอ่านอย่างเดียว)</th>
+                  <th class="py-3 px-4 text-center">หัวข้อ (Milestone)</th>
+                  <th class="py-3 px-4 text-center">สาขา (Branch)</th>
+                  <th class="py-3 px-4 text-center">สถานะการส่ง (Status)</th>
+                  <th class="py-3 pr-4 pl-2 text-right">การจัดการ</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-zinc-100">
+                ${filteredReports.map(report => {
+                  const isCompleted = report.status === 'Completed';
+                  const reportJSONStr = encodeURIComponent(JSON.stringify(report));
+                  return `
+                    <tr class="hover:bg-zinc-50/40 transition ${isCompleted ? 'bg-zinc-50/20 opacity-75' : ''}">
+                      
+                      <!-- Class details with status icon (Read-Only) -->
+                      <td class="py-4 px-4">
+                        <div class="flex items-start space-x-3">
+                          <div class="mt-0.5 flex items-center justify-center flex-shrink-0">
+                            ${isCompleted 
+                              ? `<span class="text-emerald-500"><i data-lucide="check-circle-2" class="w-4.5 h-4.5"></i></span>` 
+                              : report.status === 'Followed Up'
+                                ? `<span class="text-amber-500"><i data-lucide="alert-circle" class="w-4.5 h-4.5"></i></span>`
+                                : `<span class="text-red-500"><i data-lucide="clock" class="w-4.5 h-4.5"></i></span>`
+                            }
+                          </div>
+                          <div>
+                            <p class="font-bold ${isCompleted ? 'text-zinc-400 font-normal' : 'text-zinc-800'}">
+                              ${report.studentClass}
+                            </p>
+                            <div class="flex items-center space-x-2 mt-1">
+                              <span class="bg-zinc-100 text-zinc-500 text-[10px] px-1.5 py-0.5 rounded font-semibold">
+                                ${report.course}
+                              </span>
+                              <span class="text-[10px] text-zinc-400 font-mono">
+                                ${report.duration}
+                              </span>
+                              ${report.notes ? `
+                                <span class="text-[10px] text-indigo-500 max-w-[200px] truncate" title="${report.notes}">
+                                  💬 ${report.notes}
+                                </span>
+                              ` : ''}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+
+                      <!-- Milestone -->
+                      <td class="py-4 px-4 text-center">
+                        <span class="bg-zinc-100 border border-zinc-200/50 px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold text-zinc-600">
+                          ${report.reportType}
+                        </span>
+                      </td>
+
+                      <!-- Branch -->
+                      <td class="py-4 px-4 text-center">
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap ${
+                          report.branch === 'Branch 1' ? 'bg-blue-50 text-blue-700' :
+                          report.branch === 'Branch 3' ? 'bg-purple-50 text-purple-700' :
+                          'bg-pink-50 text-pink-700'
+                        }">
+                          ${report.branch}
+                        </span>
+                      </td>
+
+                      <!-- Status -->
+                      <td class="py-4 px-4 text-center">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border ${getMilestoneStyle(report.status)}">
+                          ${report.status === 'Completed' ? 'ส่งแล้ว' : report.status === 'Followed Up' ? 'ตามแล้ว' : 'ค้างส่ง'}
+                        </span>
+                      </td>
+
+                      <!-- Individual copy link -->
+                      <td class="py-4 pr-4 pl-2 text-right">
+                        <button
+                          onclick="copyIndividualDetails('${reportJSONStr}')"
+                          class="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-800"
+                        >
+                          <i data-lucide="copy" class="w-3 h-3"></i>
+                          <span>คัดลอกข้อมูล</span>
+                        </button>
+                      </td>
+
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      // Dynamic milestone select filter rendering
+      let milestoneOptionsHTML = '<option value="">ทุกหัวข้อรายงาน</option>';
+      filterMilestones.forEach(m => {
+        milestoneOptionsHTML += `<option value="${m}" ${dashSelectedMilestone === m ? 'selected' : ''}>${m}</option>`;
+      });
+
+      // Dynamic branch select filter rendering
+      let branchOptionsHTML = '<option value="">ทุกสาขาที่สอน</option>';
+      filterBranches.forEach(b => {
+        branchOptionsHTML += `<option value="${b}" ${dashSelectedBranch === b ? 'selected' : ''}>${b}</option>`;
+      });
+
+      return `
+        <div class="max-w-6xl mx-auto space-y-6" id="teacher-dashboard-container">
+          
+          <!-- Navigation and Quick Summary actions -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <button
+              onclick="goHome()"
+              class="flex items-center gap-2 text-xs font-bold text-zinc-600 hover:text-zinc-900 bg-white border border-zinc-200/80 px-3.5 py-2 rounded-xl hover:shadow-xs transition self-start"
+            >
+              <i data-lucide="arrow-left" class="w-4 h-4"></i>
+              <span>เปลี่ยนรายชื่อครู / กลับหน้าแรก</span>
+            </button>
+
+            ${pending + followedUp > 0 ? `
+              <button
+                onclick="copyAllOutstanding()"
+                class="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-md shadow-indigo-600/10 transition"
+              >
+                <i data-lucide="copy" class="w-4 h-4"></i>
+                <span>คัดลอกสรุปคลาสค้างส่งทั้งหมด</span>
+              </button>
+            ` : ''}
+          </div>
+
+          <!-- Teacher Profile Dashboard Header Card -->
+          <div class="bg-white border border-zinc-100 rounded-3xl p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
+            
+            <div class="flex items-center space-x-4">
+              <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-500 to-indigo-600 flex items-center justify-center text-white text-lg font-black shadow-md shadow-indigo-500/10 flex-shrink-0">
+                ${selectedTeacher.slice(0, 2)}
+              </div>
+              <div class="space-y-1">
+                <h2 class="text-lg font-extrabold text-zinc-900 flex items-center gap-1.5 flex-wrap">
+                  <span>ครู ${selectedTeacher}</span>
+                  <span class="inline-flex items-center px-2 py-0.5 bg-indigo-50 text-indigo-700 text-[10px] font-bold rounded-md">
+                    ครูผู้สอนประจำหลักสูตร
+                  </span>
+                </h2>
+                <p class="text-xs text-zinc-500 leading-relaxed max-w-lg">
+                  ยินดีต้อนรับสู่แดชบอร์ดส่วนตัวของคุณครู ด้านล่างนี้คือตารางตรวจสอบและติดตามผลงานความคืบหน้าการส่งคะแนนสอบและรายงานที่ค้างส่ง (สำหรับดูข้อมูลอย่างเดียวเท่านั้น)
+                </p>
+              </div>
+            </div>
+
+            <!-- Stats Badge Cards -->
+            <div class="flex items-center space-x-6 bg-zinc-50 border border-zinc-100 p-4 rounded-2xl self-start md:self-auto min-w-[280px]">
+              <div class="flex-1">
+                <span class="text-[10px] text-zinc-400 font-bold block uppercase tracking-wider">ค้างส่ง (Pending)</span>
+                <span class="text-2xl font-black text-red-600 font-mono">${pending + followedUp}</span>
+                <span class="text-[10px] text-zinc-400 font-semibold"> รายงาน</span>
+              </div>
+              <div class="w-px h-10 bg-zinc-200"></div>
+              <div class="flex-1">
+                <span class="text-[10px] text-zinc-400 font-bold block uppercase tracking-wider">ส่งแล้ว (Completed)</span>
+                <span class="text-2xl font-black text-emerald-600 font-mono">${completed}</span>
+                <span class="text-[10px] text-zinc-400 font-semibold"> รายงาน</span>
+              </div>
+              <div class="w-px h-10 bg-zinc-200"></div>
+              <div class="flex-1">
+                <span class="text-[10px] text-zinc-400 font-bold block uppercase tracking-wider">สำเร็จแล้ว</span>
+                <span class="text-2xl font-black text-indigo-600 font-mono">${progressPercent}%</span>
+                <span class="text-[10px] text-zinc-400 font-semibold"> ส่งสำเร็จ</span>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Dynamic Live Progress Bar Container -->
+          <div class="bg-white border border-zinc-100 rounded-2xl p-4 shadow-xs space-y-2">
+            <div class="flex items-center justify-between text-xs font-semibold">
+              <span class="text-zinc-600">สถิติความสำเร็จการส่งรายงานของคุณครู (My Submission Rate)</span>
+              <span class="text-zinc-800 font-mono">${completed} จากทั้งหมด ${total} คลาสเรียนที่ได้รับมอบหมาย</span>
+            </div>
+            <div class="w-full bg-zinc-100 h-2.5 rounded-full overflow-hidden">
+              <div 
+                class="bg-indigo-600 h-full rounded-full transition-all duration-500" 
+                style="width: ${progressPercent}%"
+              ></div>
+            </div>
+          </div>
+
+          <!-- Search & Filter Area Inside Dashboard -->
+          <div class="bg-white border border-zinc-100 rounded-2xl p-5 shadow-xs space-y-4">
+            
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <!-- Search query input -->
+              <div class="relative flex-1">
+                <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 w-4 h-4"></i>
+                <input
+                  type="text"
+                  placeholder="พิมพ์เพื่อค้นหาตามชื่อคลาส ชื่อนักเรียน หรือหลักสูตรของคุณครู... (Search classes)"
+                  value="${dashSearchTerm}"
+                  oninput="handleDashSearch(this.value)"
+                  class="w-full pl-9 pr-4 py-2 bg-zinc-50 border border-zinc-200 rounded-xl text-xs text-zinc-800 placeholder-zinc-400 focus:outline-none focus:ring-1.5 focus:ring-indigo-500/15 focus:border-indigo-500 transition-all"
+                />
+              </div>
+
+              <!-- View Mode Toggle Buttons -->
+              <div class="flex items-center gap-2">
+                <div class="flex items-center bg-zinc-100 p-0.5 rounded-lg border border-zinc-200">
+                  <button
+                    onclick="setDashViewMode('cards')"
+                    class="p-1.5 rounded-md transition ${dashViewMode === 'cards' ? 'bg-white text-zinc-800 shadow-xs' : 'text-zinc-500 hover:text-zinc-700'}"
+                    title="ดูแบบการ์ดจัดกลุ่มคลาส (Grouped Cards)"
+                  >
+                    <i data-lucide="grid" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button
+                    onclick="setDashViewMode('table')"
+                    class="p-1.5 rounded-md transition ${dashViewMode === 'table' ? 'bg-white text-zinc-800 shadow-xs' : 'text-zinc-500 hover:text-zinc-700'}"
+                    title="ดูแบบรายการแยกแจกแจงละเอียด (Table List)"
+                  >
+                    <i data-lucide="list" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Double filter selection grid -->
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-3 pt-2 border-t border-dashed border-zinc-100">
+              <div>
+                <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-1">กรองหัวข้อประเมิน (Milestone)</label>
+                <select
+                  onchange="handleMilestoneFilter(this.value)"
+                  class="w-full bg-zinc-50 border border-zinc-200 text-zinc-600 text-xs rounded-xl px-2.5 py-2 focus:outline-none focus:border-indigo-500"
+                >
+                  ${milestoneHTMLSelectHelper(filterMilestones)}
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-1">กรองตามสาขา (Branch)</label>
+                <select
+                  onchange="handleBranchFilter(this.value)"
+                  class="w-full bg-zinc-50 border border-zinc-200 text-zinc-600 text-xs rounded-xl px-2.5 py-2 focus:outline-none focus:border-indigo-500"
+                >
+                  ${branchHTMLSelectHelper(filterBranches)}
+                </select>
+              </div>
+
+              <!-- Clear buttons -->
+              <div class="col-span-2 md:col-span-1 flex items-end justify-end">
+                ${dashSearchTerm || dashSelectedMilestone || dashSelectedBranch ? `
+                  <button
+                    onclick="clearAllDashFilters()"
+                    class="text-xs text-indigo-600 hover:text-indigo-800 font-bold transition"
+                  >
+                    ล้างตัวกรองทั้งหมด (Clear Filters)
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Main List Rendering according to selected view mode -->
+          <div class="rounded-3xl">
+            ${dashViewMode === 'cards' ? cardsViewHTML : `
+              <div class="bg-white border border-zinc-100 rounded-2xl shadow-xs overflow-hidden">
+                ${tableViewHTML}
+              </div>
+            `}
+          </div>
+
+        </div>
+      `;
+    }
+
+    // Small helper functions to bind selected filters inside selects dynamically
+    function milestoneHTMLSelectHelper(milestones) {
+      let html = `<option value="" ${dashSelectedMilestone === '' ? 'selected' : ''}>ทุกหัวข้อรายงาน</option>`;
+      milestones.forEach(m => {
+        html += `<option value="${m}" ${dashSelectedMilestone === m ? 'selected' : ''}>${m}</option>`;
+      });
+      return html;
+    }
+
+    function branchHTMLSelectHelper(branches) {
+      let html = `<option value="" ${dashSelectedBranch === '' ? 'selected' : ''}>ทุกสาขาที่สอน</option>`;
+      branches.forEach(b => {
+        html += `<option value="${b}" ${dashSelectedBranch === b ? 'selected' : ''}>${b}</option>`;
+      });
+      return html;
+    }
+
+    // ----------------------------------------------------
+    // LIVE USER ACTION LISTENERS
+    // ----------------------------------------------------
+    
+    // Portal search input handler
+    window.handlePortalSearch = function(val) {
+      portalSearchTerm = val;
+      // Do a quick local search render so it is completely instantaneous without cursor losing focus!
+      const activeElId = document.activeElement ? document.activeElement.id : null;
+      render();
+      if (activeElId) {
+        const input = document.getElementById(activeElId);
+        if (input) {
+          input.focus();
+          // Restore cursor position at the end of input
+          const len = input.value.length;
+          input.setSelectionRange(len, len);
+        }
+      }
+    };
+
+    window.setPortalBranch = function(branch) {
+      portalSelectedBranch = branch;
+      render();
+    };
+
+    // Dashboard search input handler
+    window.handleDashSearch = function(val) {
+      dashSearchTerm = val;
+      const activeEl = document.activeElement;
+      render();
+      if (activeEl) {
+        const input = document.getElementById(activeEl.id) || document.querySelector(`input[value="${val}"]`);
+        if (input) {
+          input.focus();
+          const len = input.value.length;
+          input.setSelectionRange(len, len);
+        }
+      }
+    };
+
+    window.setDashViewMode = function(mode) {
+      dashViewMode = mode;
+      render();
+    };
+
+    window.handleMilestoneFilter = function(val) {
+      dashSelectedMilestone = val;
+      render();
+    };
+
+    window.handleBranchFilter = function(val) {
+      dashSelectedBranch = val;
+      render();
+    };
+
+    window.clearAllDashFilters = function() {
+      dashSearchTerm = '';
+      dashSelectedMilestone = '';
+      dashSelectedBranch = '';
+      render();
+    };
+
+    // ----------------------------------------------------
+    // SUMMARIZE & COPY MESSAGE GENERATORS (THAI & EMOJI)
+    // ----------------------------------------------------
+    
+    // Copy summary of a single card/class
+    window.copyClassDetails = function(encodedCls) {
+      const cls = JSON.parse(decodeURIComponent(encodedCls));
+      const shortTeacher = selectedTeacher.split(' ')[0];
+      
+      const outstandingMilestones = cls.items
+        .filter(item => item.status !== 'Completed')
+        .map(item => `- [${item.reportType}]`)
+        .join('\n');
+
+      const text = `สวัสดีค่ะ คุณครู ${shortTeacher} รบกวนส่งรายงานคลาสเรียนนี้ด้วยนะคะ:\n📌 คลาส: ${cls.studentClass} (${cls.branch})\n📋 รายงานที่ค้างอยู่:\n${outstandingMilestones}\n\nขอบคุณมากค่ะ 🙏`;
+      
+      copyToClipboard(text, `คัดลอกรายละเอียดคลาสสำหรับครู ${shortTeacher} เรียบร้อย!`);
+    };
+
+    // Copy single row from table view
+    window.copyIndividualDetails = function(encodedReport) {
+      const report = JSON.parse(decodeURIComponent(encodedReport));
+      const shortTeacher = selectedTeacher.split(' ')[0];
+      
+      const text = `เรียนคุณครู ${shortTeacher} รบกวนส่งรายงานผลสอบ [${report.reportType}] คลาส ${report.studentClass} (${report.branch}) ด้วยนะคะ ขอบคุณค่ะ 🙏`;
+      
+      copyToClipboard(text, `คัดลอกข้อความทวงรายงานเรียบร้อย!`);
+    };
+
+    // Copy all outstanding reports summary for selected teacher
+    window.copyAllOutstanding = function() {
+      const outstandingReports = reports.filter(r => r.teacherName === selectedTeacher && r.status !== 'Completed');
+      const shortTeacher = selectedTeacher.split(' ')[0];
+
+      if (outstandingReports.length === 0) {
+        showToast("คุณครูไม่มีรายงานค้างส่งในขณะนี้! 🎉");
+        return;
+      }
+
+      let text = `สรุปรายงานค้างส่งของครู ${shortTeacher} (ทั้งหมด ${outstandingReports.length} รายการ):\n\n`;
+      
+      // Group by student class
+      const tempGroup = {};
+      outstandingReports.forEach(r => {
+        if (!tempGroup[r.studentClass]) {
+          tempGroup[r.studentClass] = { branch: r.branch, milestones: [] };
+        }
+        tempGroup[r.studentClass].milestones.push(r.reportType);
+      });
+
+      Object.entries(tempGroup).forEach(([className, data], index) => {
+        text += `${index + 1}. คลาส: ${className} (${data.branch})\n`;
+        text += `   🔴 ยังไม่ส่ง: ${data.milestones.join(', ')}\n\n`;
+      });
+
+      text += `รบกวนคุณครูทยอยทำในระบบและแจ้งฝ่ายประสานงานด้วยนะคะ ขอบคุณค่ะ 🙏`;
+
+      copyToClipboard(text, `คัดลอกสรุปรายงานส่งค้างทั้งหมดลงคลิปบอร์ดแล้ว!`);
+    };
+
+
+    // ----------------------------------------------------
+    // CHIEF RENDER DISPATCHER
+    // ----------------------------------------------------
+    function render() {
+      const mainStage = document.getElementById('main-content');
+      const navBtn = document.getElementById('nav-all-teachers-btn');
+
+      if (selectedTeacher === null) {
+        // Render welcoming portal screen
+        mainStage.innerHTML = renderTeacherPortal();
+        if (navBtn) navBtn.classList.add('hidden');
+      } else {
+        // Render teacher personal dashboard
+        mainStage.innerHTML = renderTeacherDashboard();
+        if (navBtn) navBtn.classList.remove('hidden');
+      }
+
+      // Automatically trigger Lucide to render icons for the newly injected HTML
+      lucide.createIcons();
+    }
+
+
+    // ----------------------------------------------------
+    // APPLICATION INITIALIZATION
+    // ----------------------------------------------------
+    initApp();
+    render();
+
+  </script>
+</body>
+</html>

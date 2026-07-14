@@ -1,0 +1,6 @@
+{
+  "name": "Teacher Pending Reports Tracker",
+  "description": "Track and manage teachers who have not yet submitted their student test and milestone reports, with analytics, branch filtering, and follow-up templates.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
