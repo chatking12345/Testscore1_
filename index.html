@@ -91,13 +91,9 @@
             <i data-lucide="history" class="w-5 h-5"></i>
           </div>
           <div class="text-left">
-            <h3 class="font-bold text-zinc-900 text-sm sm:text-base">ประวัติการอัพเดทข้อมูลและบันทึก Log</h3>
             <p class="text-[10.5px] text-zinc-400 font-medium">Update Changelog & Session logs</p>
           </div>
         </div>
-        <button onclick="closeUpdateLogModal()" class="w-8 h-8 rounded-lg hover:bg-zinc-100 flex items-center justify-center text-zinc-400 hover:text-zinc-700 transition">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
       </div>
 
       <!-- Modal Body (Scrollable container) -->
@@ -1357,7 +1353,6 @@
       body.innerHTML = `
         <div class="space-y-4">
           <div class="flex items-center justify-between text-xs font-bold text-zinc-400 uppercase tracking-wider">
-            <span>บันทึกประวัติการอัปเดตข้อมูลล่าสุด (System Logs)</span>
             <span class="font-mono text-[10px] text-zinc-400">${systemLogs.length} รายการ</span>
           </div>
           <div class="divide-y divide-zinc-100 max-h-[45vh] overflow-y-auto pr-1">
